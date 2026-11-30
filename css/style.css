@@ -1433,6 +1433,25 @@ img {
   margin: 0;
 }
 
+.footer-credit {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.82rem;
+}
+
+.footer-credit a {
+  color: var(--color-white);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity 0.2s ease;
+}
+
+.footer-credit a:hover,
+.footer-credit a:focus-visible {
+  opacity: 0.75;
+}
+
 .oab-badge {
   font-size: 0.8rem;
   color: rgba(255, 255, 255, 0.6);
