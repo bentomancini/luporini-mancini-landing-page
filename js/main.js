@@ -49,6 +49,14 @@ document.addEventListener('DOMContentLoaded', () => {
     menuToggle.innerHTML = isOpen
       ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
       : '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+
+    // Impede que a página role por trás do menu aberto
+    document.body.style.overflow = isOpen ? 'hidden' : '';
+
+    // O menu fechado fica invisível: devolve o foco do teclado ao botão que o abriu
+    if (!isOpen && navMenu.contains(document.activeElement) && menuToggle.offsetParent) {
+      menuToggle.focus({ preventScroll: true });
+    }
   };
 
   if (menuToggle && navMenu) {
@@ -61,6 +69,24 @@ document.addEventListener('DOMContentLoaded', () => {
       link.addEventListener('click', () => {
         setMobileMenuOpen(false);
       });
+    });
+
+    const closeMenuIfOpen = () => {
+      if (navMenu.classList.contains('open')) setMobileMenuOpen(false);
+    };
+
+    // Fechar ao tocar fora do cabeçalho (pointerdown também funciona no Safari do iPhone)
+    document.addEventListener('pointerdown', (e) => {
+      if (!header.contains(e.target)) closeMenuIfOpen();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeMenuIfOpen();
+    });
+
+    // Fechar quando a tela passa a comportar o menu completo (mesma largura do CSS)
+    window.matchMedia('(max-width: 1140px)').addListener((e) => {
+      if (!e.matches) closeMenuIfOpen();
     });
   }
 
@@ -114,12 +140,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const openModalMobileBtn = document.getElementById('open-modal-mobile-btn');
 
   if (openModalBtn) {
-    openModalBtn.addEventListener('click', openModal);
+    openModalBtn.addEventListener('click', () => {
+      setMobileMenuOpen(false);
+      setBookingContext(null);
+      openModal();
+    });
   }
 
   if (openModalMobileBtn) {
     openModalMobileBtn.addEventListener('click', () => {
       setMobileMenuOpen(false);
+      setBookingContext(null);
       openModal();
     });
   }
@@ -144,8 +175,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Regras que o navegador não verifica sozinho: texto só com espaços e telefone sem DDD
+  const isBlank = (value) => value !== '' && value.trim() === '';
+
+  const isPhone = (value) => {
+    const digits = value.replace(/\D/g, '');
+    return /^[\d\s()+.\-]+$/.test(value.trim()) && digits.length >= 10 && digits.length <= 15;
+  };
+
+  const setupValidation = (form) => {
+    const fields = form.querySelectorAll('input, textarea');
+
+    const validate = (field) => {
+      let error = '';
+      if (isBlank(field.value)) {
+        error = 'Preencha este campo.';
+      } else if (field.type === 'tel' && field.value && !isPhone(field.value)) {
+        error = 'Informe o telefone com DDD, por exemplo (19) 99999-9999.';
+      }
+      field.setCustomValidity(error);
+    };
+
+    fields.forEach(field => {
+      field.addEventListener('input', () => validate(field));
+      field.addEventListener('change', () => validate(field));
+    });
+
+    // Confere de novo no envio, para campos preenchidos sem digitação
+    return () => {
+      fields.forEach(validate);
+      return form.reportValidity();
+    };
+  };
+
   // Envio do formulário do modal
   if (modalForm) {
+    const isModalFormValid = setupValidation(modalForm);
     const formatoSelect = document.getElementById('modal-formato');
     const submitBtn = modalForm.querySelector('button[type="submit"]');
     const channelHint = document.getElementById('modal-channel-hint');
@@ -163,17 +228,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     modalForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!isModalFormValid()) return;
+
       const nome = document.getElementById('modal-nome').value.trim();
       const telefone = document.getElementById('modal-tel').value.trim();
       const formato = formatoSelect.value;
 
-      const message = [
+      const lines = [
         'Olá! Gostaria de agendar uma consulta com a Luporini & Mancini.',
         '',
         `Nome: ${nome}`,
         `Telefone / WhatsApp: ${telefone}`,
         `Formato de atendimento: ${formato}`
-      ].join('\n');
+      ];
+
+      if (bookingContext) {
+        lines.push(
+          `Área de interesse: ${bookingContext.area}`,
+          `Objetivo: ${bookingContext.objetivo}`
+        );
+      }
+
+      const message = lines.join('\n');
 
       if (formato === 'E-mail') {
         const subject = 'Agendamento de consulta - Luporini & Mancini';
@@ -191,8 +267,19 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   const contactForm = document.getElementById('contact-form');
   if (contactForm) {
+    const isContactFormValid = setupValidation(contactForm);
+
+    // "Solicitar Consulta" de cada área já deixa a área selecionada no formulário
+    document.querySelectorAll('.practice-link[data-area]').forEach(link => {
+      link.addEventListener('click', () => {
+        document.getElementById('area').value = link.dataset.area;
+      });
+    });
+
     contactForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!isContactFormValid()) return;
+
       const nome = document.getElementById('nome').value.trim();
       const telefone = document.getElementById('telefone').value.trim();
       const email = document.getElementById('email').value.trim();
@@ -223,6 +310,32 @@ let assessmentState = {
   perfil: 'civil',
   objetivo: 'iniciar_acao'
 };
+
+// Assunto levado do diagnóstico para o modal de agendamento
+let bookingContext = null;
+
+function setBookingContext(context) {
+  const contextElement = document.getElementById('modal-context');
+  bookingContext = context;
+  contextElement.hidden = !context;
+  contextElement.textContent = context ? `Assunto: ${context.area} | ${context.objetivo}` : '';
+}
+
+// Orientação conforme o objetivo escolhido na etapa 2
+function getObjectiveGuidance({ perfil, objetivo }) {
+  if (objetivo === 'defesa_processo') {
+    return 'Como já existe um processo em andamento, o prazo de resposta é o ponto mais urgente: separe a citação ou intimação recebida e entre em contato o quanto antes.';
+  }
+  if (objetivo === 'analise_preventiva') {
+    return 'Como o seu objetivo é preventivo, tenha em mãos o contrato ou os documentos que deseja revisar, para que os riscos sejam avaliados antes de qualquer decisão.';
+  }
+  if (objetivo === 'calculo_revisao') {
+    return perfil === 'previdenciario'
+      ? 'Para o cálculo ou a revisão, separe o extrato CNIS, disponível no Meu INSS, e a carta de concessão, caso já receba o benefício.'
+      : 'Para o cálculo ou a revisão, separe os comprovantes dos valores envolvidos. Se o assunto for um benefício do INSS, informe isso no primeiro contato.';
+  }
+  return 'Para ajuizar uma ação ou fazer um pedido, o primeiro passo é reunir seus documentos pessoais e as provas do caso, para que os sócios avaliem a viabilidade e os prazos.';
+}
 
 function selectOption(element, category) {
   const parent = element.parentElement;
@@ -267,12 +380,30 @@ function goToStep(stepNumber) {
       recommendation = 'Com base no seu perfil, recomendamos uma consulta direta com um dos nossos sócios para traçar uma estratégia sob medida para seu objetivo.';
     }
 
-    resultElement.textContent = recommendation;
+    resultElement.textContent = `${recommendation} ${getObjectiveGuidance(assessmentState)}`;
   }
+
+  // Em telas pequenas, volta ao início da caixa se ele tiver ficado acima da área visível
+  const assessmentBox = document.querySelector('.assessment-box');
+  const headerBottom = document.getElementById('site-header').getBoundingClientRect().bottom;
+  if (assessmentBox.getBoundingClientRect().top < headerBottom) {
+    assessmentBox.scrollIntoView();
+  }
+}
+
+function restartAssessment() {
+  ['perfil', 'objetivo'].forEach((category, index) => {
+    selectOption(document.querySelector(`#pane-${index + 1} .option-card`), category);
+  });
+  goToStep(1);
 }
 
 function openModalWithDiagnosis() {
   const bookingModal = document.getElementById('booking-modal');
+  setBookingContext({
+    area: document.querySelector('#pane-1 .option-card.selected h4').textContent,
+    objetivo: document.querySelector('#pane-2 .option-card.selected h4').textContent
+  });
   bookingModal.classList.add('open');
   bookingModal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';

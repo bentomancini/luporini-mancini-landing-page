@@ -182,7 +182,7 @@
             </div>
             <h3>Direito Civil</h3>
             <p>Ações indenizatórias, cobranças e execuções, responsabilidade civil, litígios contratuais, inventários, partilhas e defesa estratégica em todas as instâncias judiciais.</p>
-            <a href="#contato" class="practice-link">
+            <a href="#contato" class="practice-link" data-area="Direito Civil">
               <span>Solicitar Consulta</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             </a>
@@ -195,7 +195,7 @@
             </div>
             <h3>Direito Trabalhista</h3>
             <p>Atuação preventiva e contenciosa. Defesa de empresas contra passivos trabalhistas, rescisões contratuais, cálculos e propositura de reclamações trabalhistas fundamentadas.</p>
-            <a href="#contato" class="practice-link">
+            <a href="#contato" class="practice-link" data-area="Direito Trabalhista">
               <span>Solicitar Consulta</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             </a>
@@ -208,7 +208,7 @@
             </div>
             <h3>Direito Imobiliário</h3>
             <p>Assessoria completa em compra e venda de imóveis, contratos de locação comercial e residencial, ações de usucapião, reintegração de posse, despejos e regularização de escrituras.</p>
-            <a href="#contato" class="practice-link">
+            <a href="#contato" class="practice-link" data-area="Direito Imobiliário">
               <span>Solicitar Consulta</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             </a>
@@ -221,7 +221,7 @@
             </div>
             <h3>Direito Previdenciário</h3>
             <p>Planejamento previdenciário minucioso, pedidos de aposentadoria por tempo, idade ou especial, concessão de auxílios e pensões pelo INSS e revisões de benefícios na via judicial.</p>
-            <a href="#contato" class="practice-link">
+            <a href="#contato" class="practice-link" data-area="Direito Previdenciário">
               <span>Solicitar Consulta</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             </a>
@@ -489,7 +489,7 @@
                   <span>Agendar Consulta com Sócio</span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </button>
-                <button class="btn btn-secondary" onclick="goToStep(1)">Reiniciar Simulação</button>
+                <button class="btn btn-secondary" onclick="restartAssessment()">Reiniciar Simulação</button>
               </div>
             </div>
           </div>
@@ -664,7 +664,7 @@
                 <div style="margin-top: 0.55rem;">
                   <a href="https://www.instagram.com/luporinimancini.advocacia/?r=nametag" target="_blank" rel="noopener noreferrer" class="contact-instagram-btn" aria-label="Acessar Instagram da Luporini e Mancini Advocacia">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-                    <span>@luporinimancini.advocacia ↗</span>
+                    <span>@luporinimancini<wbr>.advocacia ↗</span>
                   </a>
                 </div>
               </div>
@@ -676,7 +676,7 @@
               </div>
               <div class="contact-detail-text">
                 <h4>E-mail</h4>
-                <p><a href="mailto:contatoluporiniemancini@gmail.com?subject=Agendamento%20de%20consulta%20-%20Luporini%20%26%20Mancini&amp;body=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta.">contatoluporiniemancini@gmail.com</a></p>
+                <p><a href="mailto:contatoluporiniemancini@gmail.com?subject=Agendamento%20de%20consulta%20-%20Luporini%20%26%20Mancini&amp;body=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20consulta.">contatoluporiniemancini<wbr>@gmail.com</a></p>
               </div>
             </li>
           </ul>
@@ -684,7 +684,7 @@
           <!-- Mapa Interativo Integrado -->
           <div class="contact-map-frame">
             <iframe 
-              src="https://maps.google.com/maps?q=Rua+Darcy+de+Campos+Souza,+166,+Residencial+Parque+dos+Ip%C3%AAs,+Jaguari%C3%BAna+-+SP,+13912-442&t=&z=16&ie=UTF8&iwloc=&output=embed" 
+              src="https://maps.google.com/maps?q=Rua+Darcy+de+Campos+Souza,+166,+Jaguari%C3%BAna+-+SP&t=&z=16&ie=UTF8&iwloc=&output=embed" 
               loading="lazy" 
               referrerpolicy="no-referrer-when-downgrade" 
               title="Localização do Escritório Luporini & Mancini no Google Maps">
@@ -831,6 +831,7 @@
       <p id="modal-channel-hint" aria-live="polite" style="font-size: 0.95rem; margin-bottom: 1.8rem;">
         Preencha seus dados e escolha o formato de atendimento. Ao continuar, confira a mensagem e toque em Enviar no WhatsApp da advocacia.
       </p>
+      <p class="modal-context" id="modal-context" hidden></p>
 
       <form id="modal-form">
         <div class="form-group">
