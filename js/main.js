@@ -208,8 +208,38 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   };
 
+  // Mantém o que foi digitado até a aba ser fechada: no iPhone e no iPad, a página pode
+  // recarregar com os campos vazios quando a pessoa volta do WhatsApp
+  const setupDraft = (form) => {
+    const key = `rascunho-${form.id}`;
+    const fields = form.querySelectorAll('input, select, textarea');
+
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(key)) || {};
+      fields.forEach(field => {
+        if (draft[field.id]) field.value = draft[field.id];
+      });
+    } catch (error) {
+      // Armazenamento bloqueado pelo navegador: o formulário funciona sem rascunho
+    }
+
+    const save = () => {
+      const draft = {};
+      fields.forEach(field => { draft[field.id] = field.value; });
+      try {
+        sessionStorage.setItem(key, JSON.stringify(draft));
+      } catch (error) {
+        // Idem
+      }
+    };
+
+    form.addEventListener('input', save);
+    form.addEventListener('change', save);
+  };
+
   // Envio do formulário do modal
   if (modalForm) {
+    setupDraft(modalForm);
     const isModalFormValid = setupValidation(modalForm);
     const formatoSelect = document.getElementById('modal-formato');
     const submitBtn = modalForm.querySelector('button[type="submit"]');
@@ -267,12 +297,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   const contactForm = document.getElementById('contact-form');
   if (contactForm) {
+    setupDraft(contactForm);
     const isContactFormValid = setupValidation(contactForm);
 
     // "Solicitar Consulta" de cada área já deixa a área selecionada no formulário
+    const areaSelect = document.getElementById('area');
     document.querySelectorAll('.practice-link[data-area]').forEach(link => {
       link.addEventListener('click', () => {
-        document.getElementById('area').value = link.dataset.area;
+        areaSelect.value = link.dataset.area;
+        areaSelect.dispatchEvent(new Event('change', { bubbles: true }));
       });
     });
 
