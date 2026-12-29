@@ -21,7 +21,7 @@
   /* Tons Neutros de Apoio */
   --color-text-primary: #0b223d;    /* Texto principal em azul marinho escuro */
   --color-text-secondary: #3e5369;  /* Texto de apoio legível */
-  --color-text-muted: #6f8296;      /* Texto suave/metadados */
+  --color-text-muted: #5a6d81;      /* Texto suave/metadados */
   --color-border-light: #e2eaf2;    /* Bordas sutis */
   --color-border-medium: #cbd8e6;   /* Bordas de cartões */
   
@@ -109,6 +109,39 @@ img {
   max-width: 100%;
   height: auto;
   display: block;
+}
+
+/* Navegação pelo teclado */
+:focus-visible {
+  outline: 3px solid var(--color-blue-accent);
+  outline-offset: 3px;
+}
+
+.contact-info-card :focus-visible,
+.site-footer :focus-visible {
+  outline-color: var(--color-white);
+}
+
+/* Recebem o foco por código, só para o leitor de tela anunciar o conteúdo */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.8rem;
+  left: 0.8rem;
+  z-index: 1100;
+  padding: 0.7rem 1.2rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-navy-primary);
+  color: var(--color-white);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
 }
 
 .container {
@@ -412,7 +445,7 @@ img {
   border-top: 1px solid var(--color-border-medium);
 }
 
-.metric-item h4 {
+.metric-item h2 {
   font-family: var(--font-sans);
   font-size: 1.15rem;
   color: var(--color-navy-primary);
@@ -531,7 +564,7 @@ img {
   flex-shrink: 0;
 }
 
-.feature-box h4 {
+.feature-box h3 {
   font-size: 1.05rem;
   margin-bottom: 0.2rem;
 }
@@ -1027,7 +1060,7 @@ img {
   font-size: 0.9rem;
 }
 
-.author-info h4 {
+.author-info h3 {
   font-size: 0.98rem;
   margin-bottom: 0.1rem;
 }
@@ -1103,12 +1136,14 @@ img {
 .faq-answer {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.35s ease, padding 0.35s ease;
+  visibility: hidden;
+  transition: grid-template-rows 0.35s ease, padding 0.35s ease, visibility 0.35s;
   padding: 0 1.8rem;
 }
 
 .faq-item.active .faq-answer {
   grid-template-rows: 1fr;
+  visibility: visible;
   padding: 0 1.8rem 1.6rem;
 }
 
@@ -1185,7 +1220,7 @@ img {
   overflow-wrap: anywhere;
 }
 
-.contact-detail-text h4 {
+.contact-detail-text h3 {
   color: var(--color-white);
   font-size: 1rem;
   margin-bottom: 0.2rem;
@@ -1511,13 +1546,16 @@ img {
   z-index: 2000;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s;
   padding: 1.5rem;
 }
 
 .modal-overlay.open {
   opacity: 1;
   pointer-events: auto;
+  visibility: visible;
+  transition: opacity 0.3s ease;
 }
 
 .modal-box {
@@ -2041,7 +2079,7 @@ img {
     font-size: 1.95rem;
   }
 
-  .hero-metrics-bar .metric-item h4 {
+  .hero-metrics-bar .metric-item h2 {
     font-size: 1.1rem;
   }
 
@@ -2049,5 +2087,17 @@ img {
     width: 100%;
     padding: 0.8rem 1.2rem;
     font-size: 0.9rem;
+  }
+}
+
+/* Quem pede menos movimento no aparelho não recebe animações */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

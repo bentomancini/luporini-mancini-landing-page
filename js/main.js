@@ -103,11 +103,13 @@ document.addEventListener('DOMContentLoaded', () => {
       // Fecha todos os outros itens para um efeito acordeão limpo
       faqItems.forEach(otherItem => {
         otherItem.classList.remove('active');
+        otherItem.querySelector('.faq-question').setAttribute('aria-expanded', 'false');
       });
 
       // Se não estava aberto, abre o clicado
       if (!isOpen) {
         item.classList.add('active');
+        questionBtn.setAttribute('aria-expanded', 'true');
       }
     });
   });
@@ -125,16 +127,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const closeModalBtn = document.getElementById('close-modal-btn');
   const modalForm = document.getElementById('modal-form');
 
-  const openModal = () => {
-    bookingModal.classList.add('open');
-    bookingModal.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-  };
-
   const closeModal = () => {
     bookingModal.classList.remove('open');
     bookingModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    setBackgroundInert(false);
+    if (bookingOpener) bookingOpener.focus({ preventScroll: true });
   };
 
   const openModalMobileBtn = document.getElementById('open-modal-mobile-btn');
@@ -143,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
     openModalBtn.addEventListener('click', () => {
       setMobileMenuOpen(false);
       setBookingContext(null);
-      openModal();
+      openBookingModal(openModalBtn);
     });
   }
 
@@ -151,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
     openModalMobileBtn.addEventListener('click', () => {
       setMobileMenuOpen(false);
       setBookingContext(null);
-      openModal();
+      openBookingModal(menuToggle);
     });
   }
 
@@ -168,10 +166,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Fechar modal ao pressionar ESC
+  // Com o modal aberto: ESC fecha e Tab circula só entre os campos dele
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && bookingModal.classList.contains('open')) {
+    if (!bookingModal.classList.contains('open')) return;
+
+    if (e.key === 'Escape') {
       closeModal();
+    } else if (e.key === 'Tab') {
+      const fields = bookingModal.querySelectorAll('button, input, select');
+      const first = fields[0];
+      const last = fields[fields.length - 1];
+      const current = document.activeElement;
+      const isInside = Array.from(fields).includes(current);
+
+      if (e.shiftKey ? (current === first || !isInside) : current === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
     }
   });
 
@@ -334,10 +345,64 @@ document.addEventListener('DOMContentLoaded', () => {
       openWhatsApp(message);
     });
   }
+
+  // ==========================================================================
+  // 5. DIAGNÓSTICO PELO TECLADO
+  // ==========================================================================
+  // Mesmo comportamento de um grupo de botões de opção: setas trocam, espaço ou Enter marcam
+  document.querySelectorAll('.options-grid').forEach((group, index) => {
+    const category = index === 0 ? 'perfil' : 'objetivo';
+    const cards = Array.from(group.querySelectorAll('.option-card'));
+
+    group.addEventListener('keydown', (e) => {
+      const current = cards.indexOf(document.activeElement);
+      if (current === -1) return;
+
+      let next = current;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        next = (current + 1) % cards.length;
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        next = (current - 1 + cards.length) % cards.length;
+      } else if (e.key !== ' ' && e.key !== 'Enter') {
+        return;
+      }
+
+      e.preventDefault();
+      selectOption(cards[next], category);
+      cards[next].focus();
+    });
+  });
 });
 
 // ==========================================================================
-// 5. WIDGET DE DIAGNÓSTICO JURÍDICO INTERATIVO (GLOBAL FUNCTIONS)
+// 6. ABERTURA DO MODAL (USADA PELO MENU E PELO DIAGNÓSTICO)
+// ==========================================================================
+// Botão que recebe o foco de volta quando o modal fecha
+let bookingOpener = null;
+
+// Deixa o resto da página fora do alcance do teclado e do leitor de tela
+function setBackgroundInert(isInert) {
+  document.querySelectorAll('body > :not(#booking-modal):not(script)').forEach(element => {
+    element.inert = isInert;
+  });
+}
+
+function openBookingModal(opener) {
+  const bookingModal = document.getElementById('booking-modal');
+  bookingOpener = opener;
+  bookingModal.classList.add('open');
+  bookingModal.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  setBackgroundInert(true);
+
+  // Foco na janela, e não no primeiro campo, para o teclado do celular não abrir sozinho
+  const dialog = document.getElementById('booking-dialog');
+  dialog.scrollTop = 0;
+  dialog.focus({ preventScroll: true });
+}
+
+// ==========================================================================
+// 7. WIDGET DE DIAGNÓSTICO JURÍDICO INTERATIVO (GLOBAL FUNCTIONS)
 // ==========================================================================
 let assessmentState = {
   perfil: 'civil',
@@ -372,8 +437,12 @@ function getObjectiveGuidance({ perfil, objetivo }) {
 
 function selectOption(element, category) {
   const parent = element.parentElement;
-  parent.querySelectorAll('.option-card').forEach(card => card.classList.remove('selected'));
-  element.classList.add('selected');
+  parent.querySelectorAll('.option-card').forEach(card => {
+    const isSelected = card === element;
+    card.classList.toggle('selected', isSelected);
+    card.setAttribute('aria-checked', String(isSelected));
+    card.tabIndex = isSelected ? 0 : -1;
+  });
   assessmentState[category] = element.getAttribute('data-value');
 }
 
@@ -391,8 +460,10 @@ function goToStep(stepNumber) {
 
     if (i === stepNumber) {
       pane.classList.add('active');
+      indicator.setAttribute('aria-current', 'step');
     } else {
       pane.classList.remove('active');
+      indicator.removeAttribute('aria-current');
     }
   }
 
@@ -422,6 +493,9 @@ function goToStep(stepNumber) {
   if (assessmentBox.getBoundingClientRect().top < headerBottom) {
     assessmentBox.scrollIntoView();
   }
+
+  // O botão tocado some com a etapa anterior: leva o foco para o título da nova etapa
+  document.getElementById(`pane-${stepNumber}-title`).focus({ preventScroll: true });
 }
 
 function restartAssessment() {
@@ -432,12 +506,9 @@ function restartAssessment() {
 }
 
 function openModalWithDiagnosis() {
-  const bookingModal = document.getElementById('booking-modal');
   setBookingContext({
     area: document.querySelector('#pane-1 .option-card.selected h4').textContent,
     objetivo: document.querySelector('#pane-2 .option-card.selected h4').textContent
   });
-  bookingModal.classList.add('open');
-  bookingModal.setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
+  openBookingModal(document.getElementById('btn-conectar-diagnostico'));
 }
